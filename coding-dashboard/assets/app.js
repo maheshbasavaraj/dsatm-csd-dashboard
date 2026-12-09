@@ -259,6 +259,43 @@
     if (fu && base.meta && base.meta.updated) fu.textContent = "Roster data as of " + base.meta.updated;
   }
 
+  /* Count-up for KPI values; signature-guarded so filter re-renders don't replay it. */
+  var countedKpi = {};
+  function animateCodingCounts(el) {
+    if (!el || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var values = el.querySelectorAll(".value");
+    for (var idx = 0; idx < values.length; idx++) {
+      (function (valueEl, i) {
+        var node = null;
+        for (var c = 0; c < valueEl.childNodes.length; c++) {
+          var n = valueEl.childNodes[c];
+          if (n.nodeType === 3 && /\d/.test(n.nodeValue || "")) { node = n; break; }
+        }
+        if (!node) return;
+        var raw = node.nodeValue.trim();
+        if (!/^[\d][\d,]*\.?\d*$/.test(raw)) return;
+        var target = parseFloat(raw.replace(/,/g, ""));
+        if (!isFinite(target)) return;
+        var dec = (raw.split(".")[1] || "").length;
+        var kpiEl = valueEl.parentElement;
+        var labelEl = kpiEl ? kpiEl.querySelector(".label") : null;
+        var sig = (labelEl ? labelEl.textContent : String(i)) + "|" + raw;
+        if (countedKpi[sig]) return;
+        countedKpi[sig] = 1;
+        function fmt(v) { return v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+        var t0 = performance.now() + i * 80, dur = 800;
+        node.nodeValue = fmt(0);
+        var timer = setInterval(function () {
+          var t = performance.now();
+          if (t < t0) return;
+          var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+          node.nodeValue = fmt(p >= 1 ? target : target * e);
+          if (p >= 1) clearInterval(timer);
+        }, 16);
+      })(values[idx], idx);
+    }
+  }
+
   function renderKPIs(list) {
     var withLC = list.filter(function (e) { return e.lc; });
     var withHR = list.filter(function (e) { return e.hr; });
@@ -282,6 +319,7 @@
       '<div class="kpi tint-green"><div class="label">HackerRank solved</div><div class="value">' + fmt(totalHR) + '</div><div class="hint">' + withHR.length + " profiles · all tracks</div></div>",
       kpi("Profiles synced", synced + '<span class="unit"> / ' + handles + "</span>", errors ? errors + " handle(s) failed — see notes below table" : "no failed handles", ""),
     ].join("");
+    animateCodingCounts(el);
     function kpi(label, value, hint, tint) {
       return '<div class="kpi ' + tint + '"><div class="label">' + esc(label) + '</div><div class="value">' + value + '</div><div class="hint">' + esc(hint) + "</div></div>";
     }

@@ -177,13 +177,13 @@ const grad = (from, to) => {
 function donut(value, total, opts = {}) {
   const p = total ? Math.min(1, value / total) : 0;
   const r = 54, c = 2 * Math.PI * r, size = 140;
-  const g = grad(opts.from || "#a5b4fc", opts.to || "#22d3ee");
+  const g = grad(opts.from || "#7fb0ff", opts.to || "#2456e6");
   return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${esc(opts.label || "")}">
     ${g.def}
-    <circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="9"></circle>
-    <circle cx="70" cy="70" r="${r}" fill="none" stroke="url(#${g.id})" stroke-width="9" stroke-linecap="round"
+    <circle cx="70" cy="70" r="${r}" fill="none" style="stroke:var(--panel3)" stroke-width="9"></circle>
+    <circle class="donut-arc" cx="70" cy="70" r="${r}" fill="none" stroke="url(#${g.id})" stroke-width="9" stroke-linecap="round"
       stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 70 70)"
-      style="filter:drop-shadow(0 0 6px rgba(113,112,255,.45))"></circle>
+      style="filter:drop-shadow(0 0 6px rgba(59,120,255,.45))"></circle>
     <text x="70" y="66" text-anchor="middle" font-size="27" font-weight="590" fill="var(--fg)"
       style="font-variant-numeric:tabular-nums;letter-spacing:-.03em">${esc(value)}</text>
     <text x="70" y="85" text-anchor="middle" font-size="10" fill="var(--dim2)"
@@ -196,7 +196,7 @@ function hbars(items, opts = {}) {
   const W = 560, rowH = 32, padL = opts.padL || 130, padR = 70, padT = 2;
   const H = padT + items.length * rowH;
   const max = Math.max(1, ...items.map(i => i.value));
-  const g = grad(opts.from || "#828fff", opts.to || "#5e6ad2");
+  const g = grad(opts.from || "#7fb0ff", opts.to || "#2456e6");
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img">${g.def}`;
   items.forEach((it, i) => {
     const y = padT + i * rowH;
@@ -205,8 +205,8 @@ function hbars(items, opts = {}) {
     s += `<title>${esc(it.label)}: ${esc(label)}</title>`;
     s += `<text x="${padL - 10}" y="${y + 17}" text-anchor="end" font-size="11" fill="var(--dim)"
       style="letter-spacing:0">${esc(it.label.length > 22 ? it.label.slice(0, 21) + "…" : it.label)}</text>`;
-    s += `<rect x="${padL}" y="${y + 6}" width="${W - padL - padR}" height="13" rx="6.5" fill="rgba(255,255,255,.035)"></rect>`;
-    s += `<rect x="${padL}" y="${y + 6}" width="${bw}" height="13" rx="6.5" fill="${it.color || "url(#${g.id})"}"></rect>`;
+    s += `<rect x="${padL}" y="${y + 6}" width="${W - padL - padR}" height="13" rx="6.5" style="fill:var(--panel3)"></rect>`;
+    s += `<rect class="hb" style="animation-delay:${i * 60}ms" x="${padL}" y="${y + 6}" width="${bw}" height="13" rx="6.5" fill="${it.color || "url(#" + g.id + ")"}"></rect>`;
     if (padL + bw + 10 + label.length * 6 > W - 2) {
       s += `<text x="${padL + bw - 8}" y="${y + 16}" text-anchor="end" font-size="10.5" font-weight="590" fill="#fff"
         style="font-variant-numeric:tabular-nums">${esc(label)}</text>`;
@@ -223,18 +223,18 @@ function vbars(months, opts = {}) {
   const max = Math.max(1, ...months.map(m => m.n));
   const plotW = W - padL - 4, plotH = H - padT - padB;
   const step = plotW / months.length, bw = Math.min(30, step * 0.52);
-  const g = grad(opts.from || "#67e8f9", opts.to || "#6366f1");
+  const g = grad(opts.from || "#84b8ff", opts.to || "#1b47db");
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img">${g.def}`;
   [0.5, 1].forEach(f => {
     const y = padT + plotH - plotH * f;
-    s += `<line x1="${padL}" y1="${y}" x2="${W - 4}" y2="${y}" stroke="rgba(255,255,255,.06)" stroke-dasharray="2 5"></line>`;
+    s += `<line x1="${padL}" y1="${y}" x2="${W - 4}" y2="${y}" style="stroke:var(--line)" stroke-dasharray="2 5"></line>`;
   });
   months.forEach((m, i) => {
     const h = (m.n / max) * plotH;
     const x = padL + step * i + (step - bw) / 2;
     s += `<title>${esc(m.label)}: ${m.n}</title>`;
     if (m.n) {
-      s += `<rect x="${x}" y="${padT + plotH - h}" width="${bw}" height="${Math.max(3, h)}" rx="4" fill="url(#${g.id})"></rect>`;
+      s += `<rect class="vb" style="animation-delay:${i * 45}ms" x="${x}" y="${padT + plotH - h}" width="${bw}" height="${Math.max(3, h)}" rx="4" fill="url(#${g.id})"></rect>`;
       s += `<text x="${x + bw / 2}" y="${padT + plotH - h - 6}" text-anchor="middle" font-size="10" font-weight="590"
         fill="var(--fg2)" style="font-variant-numeric:tabular-nums">${m.n}</text>`;
     }
@@ -307,6 +307,35 @@ function overallStats() {
   };
 }
 
+/* ---------------- count-up animation for KPI values ---------------- */
+const _counted = {};
+function animateCounts(root) {
+  if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  root.querySelectorAll(".v").forEach((el, idx) => {
+    const node = Array.from(el.childNodes).find(n => n.nodeType === 3 && /\d/.test(n.nodeValue || ""));
+    if (!node) return;
+    const raw = node.nodeValue.trim();
+    if (!/^[\d][\d,]*\.?\d*$/.test(raw)) return;
+    const target = parseFloat(raw.replace(/,/g, ""));
+    if (!isFinite(target)) return;
+    const dec = (raw.split(".")[1] || "").length;
+    const labelEl = el.parentElement ? el.parentElement.querySelector(".k") : null;
+    const sig = (labelEl ? labelEl.textContent : String(idx)) + "|" + raw;
+    if (_counted[sig]) return;
+    _counted[sig] = 1;
+    const fmt = v => v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const t0 = performance.now() + idx * 80, dur = 800;
+    node.nodeValue = fmt(0);
+    const timer = setInterval(() => {
+      const t = performance.now();
+      if (t < t0) return;
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      node.nodeValue = fmt(p >= 1 ? target : target * e);
+      if (p >= 1) clearInterval(timer);
+    }, 16);
+  });
+}
+
 /* ---------------- renderers ---------------- */
 function renderAll() {
   $("#yearSel").innerHTML = D.years.map(y => `<option ${y === state.year ? "selected" : ""}>${esc(y)}</option>`).join("");
@@ -334,6 +363,7 @@ function renderOverview() {
     ${kpi("Students placed", `${s.placed}`, `of ${s.eligible ? num(s.eligible) : "—"} eligible · ${o.placed} across all cycles`, "t-violet")}
     ${kpi("Placement rate", s.rate == null ? "—" : s.rate, s.rate == null ? "no eligible count in source" : "% of eligible batch", "t-cyan", s.rate == null ? "" : "%")}
     ${kpi("Highest package", s.highest == null ? "—" : s.highest.toFixed(2), `average ${s.avgCtc ? s.avgCtc.toFixed(2) : "—"} LPA · ${o.offers} offers all cycles`, "t-rose", "LPA")}`;
+  animateCounts($("#kpis"));
 
   $("#ovPubYear").textContent = state.year;
   const months = MONTHS.map((m, i) => ({ label: m, n: papersAllFor(state.year).filter(r => r.month === i + 1).length }));
@@ -343,10 +373,10 @@ function renderOverview() {
   papersFor(state.year).forEach(r => (r.faculty || []).forEach(n => { perFac[n] = (perFac[n] || 0) + 1; }));
   $("#ovFacPubs").innerHTML = hbars(
     Object.entries(perFac).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => ({ label: n, value: v, text: `${v}` })),
-    { padL: 150, from: "#f472b6", to: "#8b5cf6" }
+    { padL: 150, from: "#f9a8d4", to: "#ec4899" }
   );
 
-  $("#donutPlacement").innerHTML = donut(s.placed, s.eligible, { label: "placed", from: "#a5b4fc", to: "#22d3ee" });
+  $("#donutPlacement").innerHTML = donut(s.placed, s.eligible, { label: "placed", from: "#7fb0ff", to: "#38bdf8" });
   $("#progHint").textContent = s.rate == null ? "eligible count pending" : `${s.rate}% placed`;
   $("#placementMini").innerHTML = [
     ["Offers", num(s.offers)], ["Companies", num(s.companies)],
@@ -382,7 +412,7 @@ function renderPlacements() {
     ["Best package on record", o.highest ? o.highest.toFixed(2) + " LPA" : "—"]
   ].map(([k, v]) => `<span class="chip">${esc(k)} <b>${esc(v)}</b></span>`).join("");
   yearTable("#yearTablePlacements");
-  $("#donutPlacements").innerHTML = donut(s.placed, s.eligible, { label: "placed", from: "#a5b4fc", to: "#22d3ee" });
+  $("#donutPlacements").innerHTML = donut(s.placed, s.eligible, { label: "placed", from: "#7fb0ff", to: "#38bdf8" });
   $("#placeMini").innerHTML = [
     ["Students with an offer", s.placed],
     ["Total offers", s.offers],
