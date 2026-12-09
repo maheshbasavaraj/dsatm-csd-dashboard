@@ -59,7 +59,9 @@ Notes:
 
 - Profiles must be **public** — private or misspelled handles show as “not found”.
 - Imported rosters live in that browser’s `localStorage`. To publish one for
-  everyone, press **Export data.js** and replace `assets/data.js`, then commit.
+  everyone, press **Export data.js** (it includes the fetched counts as a
+  `stats` snapshot, so the published page shows numbers without the proxy)
+  and replace `assets/data.js`, then commit.
 - Never commit a real student roster to a public repo — only aggregates belong there.
 
 ## What the numbers mean

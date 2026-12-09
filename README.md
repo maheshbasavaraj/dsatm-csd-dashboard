@@ -87,12 +87,13 @@ they cannot collide with the department shell. Two pieces of context decide its 
 - **Served by the API** (`node server/index.js` or the Render deploy): the tab probes
   `/api/coding/health` and can fetch live counts through the same Express process
   (`server/coding.js` forwards to the public profile APIs; browsers cannot call them directly).
-- **Static page** (GitHub Pages, `file://`): the roster renders from
-  `coding-dashboard/assets/data.js`, but counts cannot be fetched — the tab says so instead of
-  marking every handle as failed.
+- **Static page** (GitHub Pages, `file://`): the roster and its last fetched counts render from
+  `coding-dashboard/assets/data.js` (`stats` snapshot); counts cannot be fetched live — the tab
+  says so instead of marking every handle as failed.
 
 Rosters imported in the tab live in that browser's localStorage. To publish one for everyone,
-press **Export roster** and replace `coding-dashboard/assets/data.js`, then commit. Keep real
+press **Export roster** (the download includes the fetched counts as a `stats` snapshot) and
+replace `coding-dashboard/assets/data.js`, then commit. Keep real
 student rosters out of the public repo.
 
 ## Admin — create, edit, delete on every tab

@@ -40,11 +40,21 @@
     try { localStorage.setItem(ROSTER_KEY, JSON.stringify(state.roster)); } catch (e) { /* quota */ }
   }
   function loadStats() {
+    var out = {};
+    // A published data.js may ship fetched counts (`base.stats`) so a static
+    // page shows real numbers without the proxy. The local cache wins.
+    var seed = (base && base.stats && typeof base.stats === "object") ? base.stats : {};
+    Object.keys(seed).forEach(function (k) { out[k] = seed[k]; });
     try {
       var raw = localStorage.getItem(STATS_KEY);
-      if (raw) { var p = JSON.parse(raw); if (p && typeof p === "object") return p; }
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && typeof p === "object") {
+          Object.keys(p).forEach(function (k) { out[k] = p[k]; });
+        }
+      }
     } catch (e) { /* ignore */ }
-    return {};
+    return out;
   }
   function saveStats() {
     // Prune to handles still in the roster so the cache cannot grow unbounded.
@@ -636,6 +646,14 @@
       },
       students: state.roster,
     };
+    // Publish the counts too: a data.js without stats renders an empty
+    // dashboard on static hosting, where fetching is impossible.
+    var baked = {};
+    Object.keys(state.stats).forEach(function (k) {
+      var e = state.stats[k];
+      if (e && e.ok) baked[k] = { ok: true, data: e.data, at: e.at };
+    });
+    if (Object.keys(baked).length) payload.stats = baked;
     var text = "window.CODING_DATA = " + JSON.stringify(payload, null, 2) + ";\n";
     var blob = new Blob([text], { type: "text/javascript" });
     var a = document.createElement("a");
