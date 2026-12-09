@@ -1,5 +1,6 @@
 # Render blueprint — one Node service running the API + the static dashboard.
-# The SQLite file lives on a persistent disk so edits survive deploys/restarts.
+# Data lives in PostgreSQL: create a database (Render Postgres / Neon / …)
+# and paste its connection string into DATABASE_URL when prompted.
 services:
   - type: web
     name: dsatm-csd-dashboard
@@ -14,9 +15,6 @@ services:
         sync: false          # set this in the Render dashboard — shared admin password
       - key: SECRET
         generateValue: true  # token signing key
-      - key: DATA_DIR
-        value: /var/data
-    disk:
-      name: dept-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: DATABASE_URL
+        sync: false          # postgres://… connection string of your managed database
+    # no disk needed: PostgreSQL holds all state

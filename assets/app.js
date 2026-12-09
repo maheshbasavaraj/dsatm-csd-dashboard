@@ -44,9 +44,9 @@ let D = (() => {
 const state = { year: D.meta.activeYear, tab: "overview", admin: false, dirty: false };
 if (!D.years.includes(state.year)) state.year = D.years[0];
 
-/* ---------------- server mode (SQLite API) ----------------
+/* ---------------- server mode (PostgreSQL API) ----------------
    When the page is served by server/index.js, /api/data is reachable and
-   writes go to SQLite. Opened as a file:// page, it falls back to the
+   writes go to PostgreSQL. Opened as a file:// page, it falls back to the
    baked-in data.js + localStorage overlay. */
 const API_BASE = location.protocol.startsWith("http") ? "" : null;
 let apiMode = false;
@@ -744,7 +744,7 @@ $("#resetBtn").addEventListener("click", () => {
   location.reload();
 });
 
-/* boot: prefer the SQLite API, fall back to the baked-in data.js */
+/* boot: prefer the PostgreSQL API, fall back to the baked-in data.js */
 (async function boot() {
   window.__apiErr = null;
   if (API_BASE !== null) {

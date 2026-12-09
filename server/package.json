@@ -2,17 +2,19 @@
   "name": "dsatm-csd-dashboard-api",
   "version": "1.0.0",
   "private": true,
-  "description": "SQLite + Express API for the DSATM CSE (Data Science) department dashboard",
+  "description": "PostgreSQL + Express API for the DSATM CSE (Data Science) department dashboard",
   "type": "commonjs",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "start": "node index.js",
-    "seed": "node seed.js"
+    "seed": "node -e \"const {seedIfEmpty,pool}=require('./db'); seedIfEmpty().then(s=>{console.log(JSON.stringify(s)); return pool.end();}).catch(e=>{console.error(e);process.exit(1)})\"",
+    "migrate:sqlite": "node migrate-from-sqlite.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "pg": "^8.23.1"
   }
 }

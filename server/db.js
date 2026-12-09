@@ -1,41 +1,53 @@
-/* SQLite schema + seed for the department dashboard.
-   The DB is the single source of truth; the API returns one document
+/* PostgreSQL schema + seed + read model for the department dashboard.
+   Postgres is the single source of truth; the API returns one document
    in exactly the shape assets/data.js uses, so the front-end code that
-   renders charts does not change. */
+   renders charts does not change.
+   Connection: DATABASE_URL env var, or server/.env (local dev). */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
-const Database = require("better-sqlite3");
+const { Pool } = require("pg");
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
-fs.mkdirSync(DATA_DIR, { recursive: true });
-const DB_FILE = path.join(DATA_DIR, "dept.db");
+/* tiny .env loader for local dev (real env vars always win) */
+(function loadEnv() {
+  try {
+    const f = path.join(__dirname, ".env");
+    if (!fs.existsSync(f)) return;
+    for (const line of fs.readFileSync(f, "utf8").split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
+    }
+  } catch (e) { /* ignore */ }
+})();
 
-const db = new Database(DB_FILE);
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
+const DATABASE_URL = process.env.DATABASE_URL
+  || "postgresql://dsatm:dsatm-dev@127.0.0.1:5432/dsatm_dashboard";
+const pool = new Pool({ connectionString: DATABASE_URL });
+pool.on("error", (err) => console.error("pg pool error:", err.message));
 
-db.exec(`
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings   (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS years      (label TEXT PRIMARY KEY, eligible INTEGER, sort INTEGER);
-CREATE TABLE IF NOT EXISTS offers     (id INTEGER PRIMARY KEY AUTOINCREMENT, ay TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS offers     (id SERIAL PRIMARY KEY, ay TEXT NOT NULL,
                                        student TEXT NOT NULL, usn TEXT, company TEXT NOT NULL,
-                                       ctc REAL NOT NULL, created_at TEXT DEFAULT (datetime('now')));
-CREATE TABLE IF NOT EXISTS publications (id INTEGER PRIMARY KEY AUTOINCREMENT, ay TEXT, year INTEGER,
+                                       ctc DOUBLE PRECISION NOT NULL, created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS publications (id SERIAL PRIMARY KEY, ay TEXT, year INTEGER,
                                        month INTEGER, type TEXT, title TEXT NOT NULL, faculty TEXT,
                                        venue TEXT, indexing TEXT, quartile TEXT, doi TEXT);
-CREATE TABLE IF NOT EXISTS faculty    (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS faculty    (id SERIAL PRIMARY KEY, name TEXT NOT NULL,
                                        designation TEXT, qualification TEXT, area TEXT,
-                                       h_index REAL, citations INTEGER, scopus TEXT, scholar TEXT,
+                                       h_index DOUBLE PRECISION, citations INTEGER, scopus TEXT, scholar TEXT,
                                        teaching INTEGER DEFAULT 1, sort INTEGER);
-CREATE TABLE IF NOT EXISTS support_staff (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, designation TEXT);
+CREATE TABLE IF NOT EXISTS support_staff (id SERIAL PRIMARY KEY, name TEXT, designation TEXT);
 CREATE TABLE IF NOT EXISTS patents    (ay TEXT PRIMARY KEY, total INTEGER DEFAULT 0, by_faculty TEXT);
-CREATE TABLE IF NOT EXISTS plan_items (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS plan_items (id SERIAL PRIMARY KEY, title TEXT NOT NULL,
                                        detail TEXT, status TEXT, meta TEXT, progress INTEGER, sort INTEGER);
 CREATE INDEX IF NOT EXISTS offers_ay        ON offers(ay);
 CREATE INDEX IF NOT EXISTS publications_ay  ON publications(ay);
-`);
+`;
+
+async function initSchema() { await pool.query(SCHEMA); }
 
 /* ---------------- seeding ---------------- */
 function readSeedData() {
@@ -47,118 +59,140 @@ function readSeedData() {
   return sandbox.window.DEPT_DATA || null;
 }
 
-function seedIfEmpty() {
-  const count = db.prepare("SELECT COUNT(*) c FROM years").get().c;
-  if (count) return { seeded: false, years: count };
+async function seedIfEmpty() {
+  await initSchema();
+  const count = await pool.query("SELECT COUNT(*)::int c FROM years");
+  if (count.rows[0].c) return { seeded: false, years: count.rows[0].c };
 
   const data = readSeedData();
   if (!data) return { seeded: false, reason: "assets/data.js not found" };
 
-  const insertYear = db.prepare("INSERT OR REPLACE INTO years (label, eligible, sort) VALUES (?,?,?)");
-  const insertOffer = db.prepare("INSERT INTO offers (ay, student, usn, company, ctc) VALUES (?,?,?,?,?)");
-  const insertPub = db.prepare(`INSERT INTO publications (ay, year, month, type, title, faculty, venue, indexing, quartile, doi)
-                                 VALUES (?,?,?,?,?,?,?,?,?,?)`);
-  const insertFac = db.prepare(`INSERT INTO faculty (name, designation, qualification, area, h_index, citations, scopus, scholar, teaching, sort)
-                                 VALUES (?,?,?,?,?,?,?,?,?,?)`);
-  const insertStaff = db.prepare("INSERT INTO support_staff (name, designation) VALUES (?,?)");
-  const insertPatent = db.prepare("INSERT OR REPLACE INTO patents (ay, total, by_faculty) VALUES (?,?,?)");
-  const insertPlan = db.prepare("INSERT INTO plan_items (title, detail, status, meta, progress, sort) VALUES (?,?,?,?,?,?)");
-  const insertSetting = db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)");
-
-  const seed = db.transaction(() => {
-    (data.years || []).forEach((y, i) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    for (let i = 0; i < (data.years || []).length; i++) {
+      const y = data.years[i];
       const p = (data.placement || {})[y] || {};
-      insertYear.run(y, p.eligible ?? null, i);
-      (p.offers || []).forEach(o => insertOffer.run(y, o.student, o.usn || null, o.company, Number(o.ctc) || 0));
-    });
-
-    (data.research || []).forEach(r => insertPub.run(
-      r.ay || null, r.year || null, r.month || null, r.type || "Journal", r.title,
-      JSON.stringify(r.faculty || []), r.venue || "", r.indexing || "", r.quartile || "", r.doi || ""
-    ));
-
-    (data.faculty || []).forEach((f, i) => insertFac.run(
-      f.name, f.designation || "", f.qualification || "", f.area || "",
-      f.hIndex ?? null, f.citations ?? null, f.scopus || "", f.scholar || "", 1, i
-    ));
-    (data.supportStaff || []).forEach(s => insertStaff.run(s.name, s.designation || ""));
-
-    Object.entries(data.patents || {}).forEach(([ay, p]) => {
-      if (ay === "byFaculty") return;
-      insertPatent.run(ay, typeof p === "number" ? p : (p.total || 0),
-        JSON.stringify((p && p.byFaculty) || data.patents?.byFaculty || {}));
-    });
-
-    ((data.plan && data.plan.items) || []).forEach((it, i) =>
-      insertPlan.run(it.title, it.detail || "", it.status || "Planned", it.meta || "", Number(it.progress) || 0, i));
-
-    insertSetting.run("meta", JSON.stringify(data.meta || {}));
-    insertSetting.run("plan_meta", JSON.stringify({ status: data.plan?.status || "", target: data.plan?.target || {} }));
-  });
-  seed();
-  return { seeded: true, years: db.prepare("SELECT COUNT(*) c FROM years").get().c };
+      await client.query(
+        "INSERT INTO years (label, eligible, sort) VALUES ($1,$2,$3) ON CONFLICT (label) DO UPDATE SET eligible=EXCLUDED.eligible, sort=EXCLUDED.sort",
+        [y, p.eligible ?? null, i]);
+      for (const o of p.offers || []) {
+        await client.query("INSERT INTO offers (ay, student, usn, company, ctc) VALUES ($1,$2,$3,$4,$5)",
+          [y, o.student, o.usn || null, o.company, Number(o.ctc) || 0]);
+      }
+    }
+    for (const r of data.research || []) {
+      await client.query(`INSERT INTO publications (ay, year, month, type, title, faculty, venue, indexing, quartile, doi)
+                                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [r.ay || null, r.year || null, r.month || null, r.type || "Journal", r.title,
+         JSON.stringify(r.faculty || []), r.venue || "", r.indexing || "", r.quartile || "", r.doi || ""]);
+    }
+    let fi = 0;
+    for (const f of data.faculty || []) {
+      await client.query(`INSERT INTO faculty (name, designation, qualification, area, h_index, citations, scopus, scholar, teaching, sort)
+                                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1,$9)`,
+        [f.name, f.designation || "", f.qualification || "", f.area || "",
+         f.hIndex ?? null, f.citations ?? null, f.scopus || "", f.scholar || "", fi++]);
+    }
+    for (const s of data.supportStaff || []) {
+      await client.query("INSERT INTO support_staff (name, designation) VALUES ($1,$2)", [s.name, s.designation || ""]);
+    }
+    for (const [ay, p] of Object.entries(data.patents || {})) {
+      if (ay === "byFaculty") continue;
+      await client.query("INSERT INTO patents (ay, total, by_faculty) VALUES ($1,$2,$3) ON CONFLICT (ay) DO UPDATE SET total=EXCLUDED.total, by_faculty=EXCLUDED.by_faculty",
+        [ay, typeof p === "number" ? p : (p.total || 0),
+         JSON.stringify((p && p.byFaculty) || data.patents?.byFaculty || {})]);
+    }
+    let pi = 0;
+    for (const it of (data.plan && data.plan.items) || []) {
+      await client.query("INSERT INTO plan_items (title, detail, status, meta, progress, sort) VALUES ($1,$2,$3,$4,$5,$6)",
+        [it.title, it.detail || "", it.status || "Planned", it.meta || "", Number(it.progress) || 0, pi++]);
+    }
+    await client.query("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+      ["meta", JSON.stringify(data.meta || {})]);
+    await client.query("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value",
+      ["plan_meta", JSON.stringify({ status: data.plan?.status || "", target: data.plan?.target || {} })]);
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  const after = await pool.query("SELECT COUNT(*)::int c FROM years");
+  return { seeded: true, years: after.rows[0].c };
 }
 
 /* ---------------- read model ---------------- */
-function getData() {
-  const metaRow = db.prepare("SELECT value FROM settings WHERE key='meta'").get();
-  const meta = metaRow ? JSON.parse(metaRow.value) : {};
-  const lastEdit = db.prepare("SELECT value FROM settings WHERE key='last_edit'").get();
-  if (lastEdit) meta.lastUpdated = lastEdit.value;
+async function getData() {
+  const metaRow = await pool.query("SELECT value FROM settings WHERE key='meta'");
+  const meta = metaRow.rows[0] ? JSON.parse(metaRow.rows[0].value) : {};
+  const lastEdit = await pool.query("SELECT value FROM settings WHERE key='last_edit'");
+  if (lastEdit.rows[0]) meta.lastUpdated = lastEdit.rows[0].value;
 
-  const years = db.prepare("SELECT * FROM years ORDER BY sort").all();
+  const yearsRes = await pool.query("SELECT label, eligible, sort FROM years ORDER BY sort");
   const placement = {};
-  years.forEach(y => {
-    placement[y.label] = {
-      eligible: y.eligible,
-      offers: db.prepare("SELECT id, student, usn, company, ctc FROM offers WHERE ay=? ORDER BY ctc DESC, company").all(y.label)
-    };
-  });
+  for (const y of yearsRes.rows) {
+    const offers = await pool.query(
+      "SELECT id, student, usn, company, ctc FROM offers WHERE ay=$1 ORDER BY ctc DESC, company, id", [y.label]);
+    placement[y.label] = { eligible: y.eligible, offers: offers.rows };
+  }
 
-  const research = db.prepare("SELECT * FROM publications ORDER BY year DESC, id DESC").all()
-    .map(r => ({
-      id: r.id, ay: r.ay, year: r.year, month: r.month, type: r.type, title: r.title,
-      faculty: safeJson(r.faculty, []), venue: r.venue, indexing: r.indexing,
-      quartile: r.quartile, doi: r.doi
-    }));
+  const researchRes = await pool.query("SELECT * FROM publications ORDER BY year DESC, id DESC");
+  const research = researchRes.rows.map(r => ({
+    id: r.id, ay: r.ay, year: r.year, month: r.month, type: r.type, title: r.title,
+    faculty: safeJson(r.faculty, []), venue: r.venue, indexing: r.indexing,
+    quartile: r.quartile, doi: r.doi
+  }));
 
-  const faculty = db.prepare("SELECT * FROM faculty ORDER BY sort, id").all()
-    .map(f => ({
-      id: f.id, name: f.name, designation: f.designation, qualification: f.qualification,
-      area: f.area, hIndex: f.h_index, citations: f.citations, scopus: f.scopus, scholar: f.scholar
-    }));
+  const facultyRes = await pool.query("SELECT * FROM faculty ORDER BY sort, id");
+  const faculty = facultyRes.rows.map(f => ({
+    id: f.id, name: f.name, designation: f.designation, qualification: f.qualification,
+    area: f.area, hIndex: f.h_index, citations: f.citations, scopus: f.scopus, scholar: f.scholar
+  }));
 
   const patents = {};
   let byFaculty = {};
-  db.prepare("SELECT * FROM patents").all().forEach(p => {
+  const patentsRes = await pool.query("SELECT * FROM patents");
+  for (const p of patentsRes.rows) {
     patents[p.ay] = p.total;
     byFaculty = { ...byFaculty, ...safeJson(p.by_faculty, {}) };
-  });
+  }
   patents.byFaculty = byFaculty;
 
-  const planMeta = JSON.parse((db.prepare("SELECT value FROM settings WHERE key='plan_meta'").get() || {}).value || "{}");
+  const planMetaRow = await pool.query("SELECT value FROM settings WHERE key='plan_meta'");
+  const planMeta = planMetaRow.rows[0] ? JSON.parse(planMetaRow.rows[0].value || "{}") : {};
+
+  const supportRes = await pool.query("SELECT name, designation FROM support_staff ORDER BY id");
+  const planRes = await pool.query("SELECT * FROM plan_items ORDER BY sort, id");
 
   return {
     meta,
-    years: years.map(y => y.label),
+    years: yearsRes.rows.map(y => y.label),
     placement,
     patents,
     research,
     faculty,
-    supportStaff: db.prepare("SELECT name, designation FROM support_staff ORDER BY id").all(),
+    supportStaff: supportRes.rows,
     plan: {
       status: planMeta.status || "",
       target: planMeta.target || {},
-      items: db.prepare("SELECT * FROM plan_items ORDER BY sort, id").all()
-        .map(i => ({ id: i.id, title: i.title, detail: i.detail, status: i.status, meta: i.meta, progress: i.progress }))
+      items: planRes.rows.map(i => ({ id: i.id, title: i.title, detail: i.detail, status: i.status, meta: i.meta, progress: i.progress }))
     }
   };
 }
 
 const safeJson = (s, fallback) => { try { return JSON.parse(s || ""); } catch { return fallback; } };
 
-function touch() {
-  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('last_edit', datetime('now'))").run();
+async function touch() {
+  const v = new Date().toISOString().slice(0, 19).replace("T", " ");
+  await pool.query(
+    "INSERT INTO settings (key, value) VALUES ('last_edit',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [v]);
 }
 
-module.exports = { db, seedIfEmpty, getData, touch, DB_FILE };
+async function healthRows() {
+  const r = await pool.query("SELECT COUNT(*)::int c FROM publications");
+  return r.rows[0].c;
+}
+
+module.exports = { pool, initSchema, seedIfEmpty, getData, touch, healthRows, SCHEMA };

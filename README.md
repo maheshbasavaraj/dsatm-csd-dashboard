@@ -22,7 +22,7 @@ Five tabs. Overview leads with research, then placements — the order the depar
 2 hackathons planned · advanced database workshop, 5th sem ongoing · advanced database workshop,
 7th sem completed.
 
-## Database — SQLite + Express (`server/`)
+## Database — PostgreSQL + Express (`server/`)
 
 The dashboard now runs against a real database when served by the Node app.
 Opened as a plain file (or from GitHub Pages) it still works read-only from `assets/data.js`.
@@ -30,9 +30,9 @@ Opened as a plain file (or from GitHub Pages) it still works read-only from `ass
 ```
 server/
   index.js      Express: /api/* + serves the dashboard itself
-  db.js         SQLite schema, seed, read-model (returns the exact data.js shape)
-  data/dept.db  the database (gitignored)
-render.yaml     one-service deploy blueprint with a persistent disk
+  db.js         PostgreSQL schema, seed, read-model (returns the exact data.js shape)
+  migrate-from-sqlite.js  one-off copy from the legacy server/data/dept.db
+render.yaml     one-service deploy blueprint (needs a Postgres DATABASE_URL)
 ```
 
 Tables: `years`, `offers`, `publications`, `faculty`, `support_staff`, `patents`,
@@ -44,8 +44,17 @@ Tables: `years`, `offers`, `publications`, `faculty`, `support_staff`, `patents`
 ```bash
 cd server
 npm install
+# local dev: cp .env.example .env  (or set DATABASE_URL) — server/.env is gitignored
 ADMIN_PASSWORD=yourpassword PORT=3100 node index.js
-# open http://127.0.0.1:3100   → header shows a "SQLite" badge
+# open http://127.0.0.1:3100   → header shows a "PostgreSQL" badge
+```
+
+Local Postgres via Docker (matches `server/.env` defaults):
+
+```bash
+docker run -d --name dsatm-postgres --restart unless-stopped \
+  -e POSTGRES_USER=dsatm -e POSTGRES_PASSWORD=dsatm-dev -e POSTGRES_DB=dsatm_dashboard \
+  -v dsatm-pgdata:/var/lib/postgresql/data -p 127.0.0.1:5432:5432 postgres:16-alpine
 ```
 
 **API**
@@ -70,10 +79,12 @@ Writes require the shared admin password (`ADMIN_PASSWORD`); the browser keeps t
 
 **Deploy on Render**
 
-1. Push this repo, then Render → New → Blueprint → pick the repo (`render.yaml` is read).
-2. Set `ADMIN_PASSWORD` when prompted (the only manual step).
-3. Deploy. `DATA_DIR=/var/data` on the 1 GB disk keeps `dept.db` across restarts.
-4. Share the Render URL; GitHub Pages stays as a read-only snapshot.
+1. Create a PostgreSQL database (Render Postgres, Neon, Supabase, …) and copy its
+   connection string.
+2. Push this repo, then Render → New → Blueprint → pick the repo (`render.yaml` is read).
+3. Set `ADMIN_PASSWORD` and `DATABASE_URL` when prompted (the only manual steps).
+4. Deploy. First boot seeds the tables from `assets/data.js` if they are empty.
+5. Share the Render URL; GitHub Pages stays as a read-only snapshot.
 
 `files/` and `server/` are blocked from static serving by the API process, so student lists never
 leak through the web server.
