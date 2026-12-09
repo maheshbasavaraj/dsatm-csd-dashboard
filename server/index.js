@@ -12,6 +12,7 @@ const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const { db, seedIfEmpty, getData, touch } = require("./db");
+const { leetcodeStats, hackerrankStats, USERNAME_RE } = require("./coding");
 
 const PORT = process.env.PORT || 3000;
 const PASSWORD = process.env.ADMIN_PASSWORD || "dsatm-csd";
@@ -54,6 +55,24 @@ app.post("/api/login", (req, res) => {
 /* ---------------- read ---------------- */
 app.get("/api/data", (_req, res) => res.json(getData()));
 app.get("/api/health", (_req, res) => res.json({ ok: true, rows: db.prepare("SELECT COUNT(*) c FROM publications").get().c }));
+
+/* ---------------- coding practice proxies (Coding tab) ----------------
+   Browsers cannot call LeetCode / HackerRank directly (CORS); the tab asks
+   this server, which forwards to the public profile APIs. */
+app.get("/api/coding/health", (_req, res) => res.json({ ok: true, service: "coding-proxy" }));
+const codingProxy = (platform) => async (req, res) => {
+  const username = String(req.params.username || "");
+  if (!USERNAME_RE.test(username)) return res.status(400).json({ error: "invalid_username", platform, username });
+  try {
+    const stats = platform === "leetcode" ? await leetcodeStats(username) : await hackerrankStats(username);
+    res.set("Cache-Control", "public, max-age=3600");
+    res.json(stats);
+  } catch (err) {
+    res.status(err.status === 404 ? 404 : 502).json({ error: err.message || "upstream_error", platform, username });
+  }
+};
+app.get("/api/leetcode/:username", codingProxy("leetcode"));
+app.get("/api/hackerrank/:username", codingProxy("hackerrank"));
 
 /* ---------------- writes ---------------- */
 const wrap = (fn) => (req, res) => {

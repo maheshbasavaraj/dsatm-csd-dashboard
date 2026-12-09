@@ -21,6 +21,23 @@ platform APIs (browsers cannot call LeetCode/HackerRank directly due to CORS).
 > Opening `index.html` straight from disk shows the layout, but profile
 > fetching needs the server. Always run `node server.js`.
 
+### Embedded as the department dashboard's Coding tab
+
+`../index.html` loads this folder's `assets/styles.css`, `assets/data.js`,
+`assets/app.js`, `assets/import.js` and `assets/vendor/xlsx.full.min.js` directly
+as the **Coding** tab — no iframe, no build step. Three conventions keep the same
+files working in both places:
+
+- every element id is `cd-` prefixed (`#cd-fetchBtn`, `#cd-tbody`, …) so it cannot
+  clash with the department shell;
+- the CSS is scoped under `.coding-dash`, and only the standalone page
+  (`body.coding-body`) owns the light/dark toggle — the embedded tab follows the
+  department theme;
+- counts are fetched only when `/api/coding/health` answers, so the static
+  GitHub Pages snapshot stays read-only instead of marking handles as failed.
+  When embedded and served by `server/index.js`, the department API exposes the
+  same `/api/leetcode/:username` and `/api/hackerrank/:username` proxies.
+
 ## The Excel roster
 
 Download [**`template.xlsx`**](template.xlsx) (also linked on the page) and fill

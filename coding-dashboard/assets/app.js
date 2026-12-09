@@ -68,7 +68,7 @@
     });
   }
   function fmt(n) { return Number(n || 0).toLocaleString("en-IN"); }
-  function $(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById("cd-" + id); } // cd- prefix: same ids must not clash with the dept dashboard shell when embedded
   function key(platform, username) { return platform + ":" + String(username || "").trim().toLowerCase(); }
   function lcUrl(u) { return "https://leetcode.com/u/" + encodeURIComponent(u); }
   function hrUrl(u) { return "https://www.hackerrank.com/" + encodeURIComponent(u); }
@@ -132,6 +132,22 @@
     return entry && entry.ok && (Date.now() - entry.at) < STALE_MS;
   }
 
+  /* The proxy endpoints (/api/leetcode, /api/hackerrank) exist only when a Node
+     host serves the page (server/index.js or this folder's server.js). On a
+     static page (GitHub Pages, file://) fetching is skipped and the roster
+     still renders from data.js. */
+  function proxyUp() {
+    return fetch("/api/coding/health", { headers: { Accept: "application/json" }, cache: "no-store" })
+      .then(function (r) { return r.ok; })
+      .catch(function () { return false; });
+  }
+  function showProxyNote() {
+    var el = $("warnbox");
+    if (!el) return;
+    el.className = "warnbox open";
+    el.innerHTML = "<strong>Profile fetching needs the dashboard server.</strong> Start it with <code>node server/index.js</code> (or open the Render URL). On a static page the roster still renders from data.js, but LeetCode / HackerRank counts cannot be fetched.";
+  }
+
   async function fetchOne(platform, username, force) {
     var k = key(platform, username);
     var existing = state.stats[k];
@@ -153,6 +169,7 @@
 
   async function fetchAll(force) {
     if (state.fetching) return;
+    if (!(await proxyUp())) { showProxyNote(); return; }
     var jobsMap = {};
     state.roster.forEach(function (s) {
       ["leetcode", "hackerrank"].forEach(function (p) {
@@ -228,6 +245,8 @@
     }
     var sub = $("subtitle");
     if (sub) sub.textContent = (base.meta && base.meta.subtitle) || "LeetCode + HackerRank problems solved, per student";
+    var fu = $("footUpdated");
+    if (fu && base.meta && base.meta.updated) fu.textContent = "Roster data as of " + base.meta.updated;
   }
 
   function renderKPIs(list) {
@@ -621,7 +640,7 @@
     var blob = new Blob([text], { type: "text/javascript" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "data.js";
+    a.download = document.getElementById("p-coding") ? "coding-data.js" : "data.js"; // embedded tab publishes coding-dashboard/assets/data.js
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -654,7 +673,7 @@
     var exportBtn = $("exportBtn");
     if (exportBtn) exportBtn.addEventListener("click", exportDataJs);
 
-    var themeBtn = $("themeBtn");
+    var themeBtn = document.body.classList.contains("coding-body") ? $("themeBtn") : null;
     if (themeBtn) themeBtn.addEventListener("click", function () {
       var html = document.documentElement;
       var next = html.getAttribute("data-theme") === "light" ? "" : "light";
@@ -676,8 +695,11 @@
 
   /* ---------------- init ---------------- */
   function init() {
+    // The embedded tab follows the department dashboard's theme; only the
+    // standalone page (body.coding-body) owns the theme toggle.
+    var standalone = document.body.classList.contains("coding-body");
     try {
-      var theme = localStorage.getItem(THEME_KEY);
+      var theme = standalone ? localStorage.getItem(THEME_KEY) : null;
       if (theme === "light") {
         document.documentElement.setAttribute("data-theme", "light");
         var tb = $("themeBtn"); if (tb) tb.textContent = "☾ Dark";
@@ -686,8 +708,9 @@
     bindEvents();
     refreshGroupOptions();
     renderAll();
-    // Opportunistically fetch anything not yet cached (e.g. first load with sample data).
-    if (needsFetch()) fetchAll(false);
+    // Opportunistically fetch anything not yet cached (e.g. first load with
+    // sample data) — only when the Node proxy is present; static pages stay read-only.
+    if (needsFetch()) proxyUp().then(function (up) { if (up) fetchAll(false); });
   }
 
   window.CodingDashboard = {

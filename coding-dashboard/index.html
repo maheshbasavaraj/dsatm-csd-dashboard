@@ -7,50 +7,50 @@
 <meta name="description" content="Student LeetCode and HackerRank problems-solved dashboard. Import an Excel roster of profiles and fetch live counts.">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
-<body>
-<div class="wrap">
+<body class="coding-body">
+<div class="wrap coding-dash">
 
   <header class="topbar">
     <div>
       <h1>Coding Practice Leaderboard</h1>
-      <div class="sub" id="subtitle">LeetCode + HackerRank problems solved, per student</div>
+      <div class="sub" id="cd-subtitle">LeetCode + HackerRank problems solved, per student</div>
     </div>
     <div class="spacer"></div>
-    <span class="chip" id="sampleChip"><span class="dot"></span>…</span>
+    <span class="chip" id="cd-sampleChip"><span class="dot"></span>…</span>
     <div class="actions">
-      <button type="button" class="btn amber" id="fetchBtn">⇓ Fetch counts</button>
-      <button type="button" class="btn" id="exportBtn" title="Download the current roster as data.js to publish">Export data.js</button>
-      <button type="button" class="btn" id="themeBtn">☀ Light</button>
+      <button type="button" class="btn amber" id="cd-fetchBtn">⇓ Fetch counts</button>
+      <button type="button" class="btn" id="cd-exportBtn" title="Download the current roster as data.js to publish">Export data.js</button>
+      <button type="button" class="btn" id="cd-themeBtn">☀ Light</button>
     </div>
   </header>
 
-  <section class="upload" id="dropZone" aria-label="Import student roster">
+  <section class="upload" id="cd-dropZone" aria-label="Import student roster">
     <div class="drop-note">
       <strong>📊 Import your student roster (Excel / CSV)</strong>
       <span>Drop a workbook here or choose a file. Columns needed: <b>Student Name</b>, <b>LeetCode username</b> and/or <b>HackerRank username</b> (profile URLs work too). Optional: USN/Roll, Branch, Year, Section. Nothing leaves this browser — counts are fetched from the public profiles by the local server.</span>
       <div style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px">
         <a href="template.xlsx" download>⬇ Download template.xlsx</a>
-        <button type="button" id="resetSampleBtn" class="btn" style="min-height:0;padding:4px 10px;font-size:12.5px">Reset to sample roster</button>
+        <button type="button" id="cd-resetSampleBtn" class="btn" style="min-height:0;padding:4px 10px;font-size:12.5px">Reset to sample roster</button>
       </div>
     </div>
-    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" aria-label="Choose roster file">
-    <div class="import-preview" id="importPreview"></div>
+    <input type="file" id="cd-importFile" accept=".xlsx,.xls,.csv" aria-label="Choose roster file">
+    <div class="import-preview" id="cd-importPreview"></div>
   </section>
 
-  <section class="kpis" id="kpis" aria-label="Key numbers"></section>
+  <section class="kpis" id="cd-kpis" aria-label="Key numbers"></section>
 
-  <div class="fetchbar" id="fetchbar" role="status">
-    <div class="fb-top"><span id="fetchLabel">Fetching profiles…</span><span>LeetCode + HackerRank public APIs</span></div>
-    <div class="track"><div class="fill" id="fetchFill"></div></div>
+  <div class="fetchbar" id="cd-fetchbar" role="status">
+    <div class="fb-top"><span id="cd-fetchLabel">Fetching profiles…</span><span>LeetCode + HackerRank public APIs</span></div>
+    <div class="track"><div class="fill" id="cd-fetchFill"></div></div>
   </div>
 
-  <section class="insights" id="insights" aria-label="Highlights"></section>
+  <section class="insights" id="cd-insights" aria-label="Highlights"></section>
 
   <main class="charts">
     <section class="panel wide">
       <h2>Leaderboard — problems solved</h2>
       <p class="p-sub">Top 10 in the current filtered view. Click a student row below for track-by-track detail.</p>
-      <div id="chartTop"></div>
+      <div id="cd-chartTop"></div>
       <div class="legend">
         <span><span class="sw" style="background:#ffa116"></span>LeetCode solved</span>
         <span><span class="sw" style="background:#00d563"></span>HackerRank solved (all tracks)</span>
@@ -60,7 +60,7 @@
     <section class="panel">
       <h2>LeetCode by difficulty</h2>
       <p class="p-sub">Accepted problems for the top LeetCode students in view.</p>
-      <div id="chartDifficulty"></div>
+      <div id="cd-chartDifficulty"></div>
       <div class="legend">
         <span><span class="sw" style="background:#00b8a3"></span>Easy</span>
         <span><span class="sw" style="background:#ffb800"></span>Medium</span>
@@ -71,7 +71,7 @@
     <section class="panel">
       <h2>Platform split</h2>
       <p class="p-sub">Share of all fetched solves, LeetCode vs HackerRank.</p>
-      <div id="chartDonut"></div>
+      <div id="cd-chartDonut"></div>
       <div class="legend">
         <span><span class="sw" style="background:#ffa116"></span>LeetCode</span>
         <span><span class="sw" style="background:#00d563"></span>HackerRank</span>
@@ -81,28 +81,28 @@
     <section class="panel">
       <h2>Distribution per student</h2>
       <p class="p-sub">How many students sit in each solved-count band (combined).</p>
-      <div id="chartHist"></div>
+      <div id="cd-chartHist"></div>
     </section>
 
     <section class="panel">
       <h2>Average by group</h2>
       <p class="p-sub">Mean combined solves per class/section in view.</p>
-      <div id="chartGroups"></div>
+      <div id="cd-chartGroups"></div>
     </section>
   </main>
 
   <section class="controls" aria-label="Leaderboard filters">
     <div class="field">
-      <label for="searchInput">Search</label>
-      <input type="search" id="searchInput" placeholder="Name, USN, handle…">
+      <label for="cd-searchInput">Search</label>
+      <input type="search" id="cd-searchInput" placeholder="Name, USN, handle…">
     </div>
     <div class="field">
-      <label for="groupFilter">Group</label>
-      <select id="groupFilter"><option value="all">All groups</option></select>
+      <label for="cd-groupFilter">Group</label>
+      <select id="cd-groupFilter"><option value="all">All groups</option></select>
     </div>
     <div class="field">
-      <label for="platformFilter">Profiles</label>
-      <select id="platformFilter">
+      <label for="cd-platformFilter">Profiles</label>
+      <select id="cd-platformFilter">
         <option value="all">All students</option>
         <option value="both">Both LC + HR</option>
         <option value="leetcode">Has LeetCode</option>
@@ -110,15 +110,15 @@
       </select>
     </div>
     <div class="field">
-      <label for="sortFilter">Sort by</label>
-      <select id="sortFilter">
+      <label for="cd-sortFilter">Sort by</label>
+      <select id="cd-sortFilter">
         <option value="combined">Combined solved</option>
         <option value="leetcode">LeetCode solved</option>
         <option value="hackerrank">HackerRank solved</option>
         <option value="name">Name A–Z</option>
       </select>
     </div>
-    <span class="count" id="resultCount"></span>
+    <span class="count" id="cd-resultCount"></span>
   </section>
 
   <div class="tablewrap">
@@ -128,15 +128,15 @@
           <th>#</th><th>Student</th><th>LeetCode</th><th>HackerRank</th><th>Combined</th><th>Status</th>
         </tr>
       </thead>
-      <tbody id="tbody"></tbody>
+      <tbody id="cd-tbody"></tbody>
     </table>
   </div>
 
-  <div class="warnbox" id="warnbox" role="alert"></div>
+  <div class="warnbox" id="cd-warnbox" role="alert"></div>
 
   <section class="notes">
     <h3>Data sources &amp; caveats</h3>
-    <ul id="notesList"></ul>
+    <ul id="cd-notesList"></ul>
     <ul>
       <li>Counts update when you press <b>Fetch counts</b> / <b>Refresh counts</b>; results are cached in this browser for 24 hours.</li>
       <li>Only <b>public</b> profiles can be read. Private or misspelled handles show as “not found”.</li>
@@ -146,7 +146,7 @@
 
   <footer class="foot">
     <span>Coding Practice Leaderboard · run locally with <code>node server.js</code></span>
-    <span id="footUpdated"></span>
+    <span id="cd-footUpdated"></span>
   </footer>
 </div>
 
@@ -154,13 +154,5 @@
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/import.js"></script>
-<script>
-  (function () {
-    var el = document.getElementById("footUpdated");
-    if (el && window.CODING_DATA && window.CODING_DATA.meta && window.CODING_DATA.meta.updated) {
-      el.textContent = "Roster data as of " + window.CODING_DATA.meta.updated;
-    }
-  })();
-</script>
 </body>
 </html>

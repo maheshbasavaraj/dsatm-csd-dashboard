@@ -1,6 +1,6 @@
 # Department Dashboard — DSATM CSE (Data Science)
 
-Visual-first department dashboard: placements, placement plan, research and faculty.
+Visual-first department dashboard: placements, placement plan, coding practice, research and faculty.
 Charts and numbers first, tables only where a count needs a year-by-year breakdown.
 Every admin (✎) field is editable in the browser; no server needed.
 
@@ -8,12 +8,13 @@ Every admin (✎) field is editable in the browser; no server needed.
 
 ## Tabs
 
-Four tabs. Overview leads with research, then placements — the order the department reports in.
+Five tabs. Overview leads with research, then placements — the order the department reports in.
 
 | Tab | What is on it |
 |---|---|
 | **Overview** | 4 KPI tiles (publications, placed, rate, highest package) · **Publications first**: papers-by-month bars + papers-by-faculty bars · **then placement**: placed-vs-eligible donut + package-band bars · year-wise numbers table |
 | **Placements** | this-year chips + all-cycles chips, placed donut, package bands, top recruiters, all-cycles table, offer list, **and the placement plan** (targets vs today + 5 plan cards) at the bottom of the same tab |
+| **Coding** | LeetCode + HackerRank leaderboard per student: 6 KPIs, insights, top-10 stacked bars, difficulty breakdown, platform split, distribution, group averages, filterable table. Import an Excel/CSV roster (or use the bundled sample), press **Fetch counts** to pull public profiles. Roster + counts cache in the browser; **Export roster** publishes it. |
 | **Research** | year chips, papers-per-faculty bars, journal-vs-conference donut, year-wise output table (papers/patents/Q1/Q2), listed publications |
 | **Faculty** | summary chips (teaching faculty, doctorates, papers, patents), cards with qualification, area, paper/patent counts, h-index |
 
@@ -53,6 +54,9 @@ ADMIN_PASSWORD=yourpassword PORT=3100 node index.js
 |---|---|---|---|
 | GET | `/api/data` | public | whole dataset in the dashboard's document shape |
 | GET | `/api/health` | public | `{ok, rows}` for uptime checks |
+| GET | `/api/coding/health` | public | proxy presence probe for the Coding tab |
+| GET | `/api/leetcode/:username` | public | public LeetCode profile → solved by difficulty |
+| GET | `/api/hackerrank/:username` | public | public HackerRank badges → solved per track + total |
 | POST | `/api/login` | — | shared password → bearer token (12 h) |
 | POST/PUT/DELETE | `/api/offers[/:id]` | bearer | placement offer rows |
 | POST/PUT/DELETE | `/api/publications[/:id]` | bearer | papers / conference entries |
@@ -73,6 +77,23 @@ Writes require the shared admin password (`ADMIN_PASSWORD`); the browser keeps t
 
 `files/` and `server/` are blocked from static serving by the API process, so student lists never
 leak through the web server.
+
+## Coding practice tab
+
+The LeetCode / HackerRank leaderboard from `coding-dashboard/` is embedded as the **Coding** tab —
+same markup, styles (scoped under `.coding-dash`) and scripts; element ids are `cd-` prefixed so
+they cannot collide with the department shell. Two pieces of context decide its behaviour:
+
+- **Served by the API** (`node server/index.js` or the Render deploy): the tab probes
+  `/api/coding/health` and can fetch live counts through the same Express process
+  (`server/coding.js` forwards to the public profile APIs; browsers cannot call them directly).
+- **Static page** (GitHub Pages, `file://`): the roster renders from
+  `coding-dashboard/assets/data.js`, but counts cannot be fetched — the tab says so instead of
+  marking every handle as failed.
+
+Rosters imported in the tab live in that browser's localStorage. To publish one for everyone,
+press **Export roster** and replace `coding-dashboard/assets/data.js`, then commit. Keep real
+student rosters out of the public repo.
 
 ## Admin — create, edit, delete on every tab
 
@@ -121,6 +142,8 @@ tools/build-data.js   workbook → data.js
 tools/faculty.json    faculty roster
 files/                source spreadsheets (student-level, keep local)
 assets/import.js      legacy Excel importer, no longer wired into the page
+server/coding.js      LeetCode + HackerRank fetchers for the Coding tab
+coding-dashboard/     Coding Practice Leaderboard (also runs standalone)
 ```
 
 `files/` holds student names and USNs — keep it out of any public repo.

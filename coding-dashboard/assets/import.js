@@ -14,7 +14,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function $(id) { return document.getElementById(id); }
+  function $(id) { return document.getElementById("cd-" + id); } // cd- prefix, matches app.js
 
   var ALIASES = {
     name: ["name", "studentname", "fullname", "student", "candidate", "participant"],
@@ -182,8 +182,8 @@
         (result.warnings.length > 30 ? "<li>…and " + (result.warnings.length - 30) + " more</li>" : "") +
         "</ul></details>" : "") +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-      '<button type="button" class="btn primary" id="importApply"' + (result.students.length ? "" : " disabled") + ">Apply roster (" + result.students.length + " students)</button>" +
-      '<span id="importStatus" role="status" style="font-size:13px;color:var(--ink-soft)"></span></div>';
+      '<button type="button" class="btn primary" id="cd-importApply"' + (result.students.length ? "" : " disabled") + ">Apply roster (" + result.students.length + " students)</button>" +
+      '<span id="cd-importStatus" role="status" style="font-size:13px;color:var(--ink-soft)"></span></div>';
     box.classList.add("open");
     var applyBtn = $("importApply");
     if (applyBtn) applyBtn.addEventListener("click", applyPending);
@@ -194,7 +194,7 @@
     if (!window.CodingDashboard) return;
     window.CodingDashboard.applyImportedRoster(pending.students);
     var status = $("importStatus");
-    if (status) status.textContent = "Applied — fetching profile counts now. The roster is saved in this browser; use Export data.js to publish it.";
+    if (status) status.textContent = "Applied — fetching profile counts now. The roster is saved in this browser; use Export to publish it for everyone.";
     var fileInput = $("importFile");
     if (fileInput) fileInput.value = "";
   }

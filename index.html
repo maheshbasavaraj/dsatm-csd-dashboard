@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;510;590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="assets/styles.css" />
+<link rel="stylesheet" href="coding-dashboard/assets/styles.css" />
 </head>
 <body>
 
@@ -45,6 +46,7 @@
 <nav class="tabs" id="tabs" role="tablist">
   <button class="tab active" data-tab="overview">Overview</button>
   <button class="tab" data-tab="placements">Placements</button>
+  <button class="tab" data-tab="coding">Coding</button>
   <button class="tab" data-tab="research">Research</button>
   <button class="tab" data-tab="faculty">Faculty</button>
 </nav>
@@ -131,6 +133,145 @@
     <div class="plan-cards" id="planCards"></div>
   </section>
 
+  <!-- CODING PRACTICE (embedded coding-dashboard) -->
+  <section class="panel" id="p-coding">
+    <div class="coding-dash">
+      <div class="section-head">
+        <h2>Coding practice</h2>
+        <div class="actions">
+          <span class="chip" id="cd-sampleChip"><span class="dot"></span>…</span>
+          <button type="button" class="btn amber" id="cd-fetchBtn">⇓ Fetch counts</button>
+          <button type="button" class="btn" id="cd-exportBtn" title="Download the roster as coding-data.js — replace coding-dashboard/assets/data.js with it to publish">⬇ Export roster</button>
+        </div>
+      </div>
+
+      <section class="upload" id="cd-dropZone" aria-label="Import student roster">
+        <div class="drop-note">
+          <strong>📊 Import your student roster (Excel / CSV)</strong>
+          <span>Drop a workbook here or choose a file. Columns needed: <b>Student Name</b>, <b>LeetCode username</b> and/or <b>HackerRank username</b> (profile URLs work too). Optional: USN/Roll, Branch, Year, Section. Nothing leaves this browser — counts are fetched from the public profiles by the dashboard server.</span>
+          <div style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px">
+            <a href="coding-dashboard/template.xlsx" download>⬇ Download template.xlsx</a>
+            <button type="button" id="cd-resetSampleBtn" class="btn" style="min-height:0;padding:4px 10px;font-size:12.5px">Reset to sample roster</button>
+          </div>
+        </div>
+        <input type="file" id="cd-importFile" accept=".xlsx,.xls,.csv" aria-label="Choose roster file">
+        <div class="import-preview" id="cd-importPreview"></div>
+      </section>
+
+      <section class="kpis" id="cd-kpis" aria-label="Key numbers"></section>
+
+      <div class="fetchbar" id="cd-fetchbar" role="status">
+        <div class="fb-top"><span id="cd-fetchLabel">Fetching profiles…</span><span>LeetCode + HackerRank public APIs</span></div>
+        <div class="track"><div class="fill" id="cd-fetchFill"></div></div>
+      </div>
+
+      <section class="insights" id="cd-insights" aria-label="Highlights"></section>
+
+      <div class="charts">
+        <section class="panel wide">
+          <h2>Leaderboard — problems solved</h2>
+          <p class="p-sub">Top 10 in the current filtered view. Click a student row below for track-by-track detail.</p>
+          <div id="cd-chartTop"></div>
+          <div class="legend">
+            <span><span class="sw" style="background:#ffa116"></span>LeetCode solved</span>
+            <span><span class="sw" style="background:#00d563"></span>HackerRank solved (all tracks)</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>LeetCode by difficulty</h2>
+          <p class="p-sub">Accepted problems for the top LeetCode students in view.</p>
+          <div id="cd-chartDifficulty"></div>
+          <div class="legend">
+            <span><span class="sw" style="background:#00b8a3"></span>Easy</span>
+            <span><span class="sw" style="background:#ffb800"></span>Medium</span>
+            <span><span class="sw" style="background:#ff375f"></span>Hard</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Platform split</h2>
+          <p class="p-sub">Share of all fetched solves, LeetCode vs HackerRank.</p>
+          <div id="cd-chartDonut"></div>
+          <div class="legend">
+            <span><span class="sw" style="background:#ffa116"></span>LeetCode</span>
+            <span><span class="sw" style="background:#00d563"></span>HackerRank</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Distribution per student</h2>
+          <p class="p-sub">How many students sit in each solved-count band (combined).</p>
+          <div id="cd-chartHist"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Average by group</h2>
+          <p class="p-sub">Mean combined solves per class/section in view.</p>
+          <div id="cd-chartGroups"></div>
+        </section>
+      </div>
+
+      <section class="controls" aria-label="Leaderboard filters">
+        <div class="field">
+          <label for="cd-searchInput">Search</label>
+          <input type="search" id="cd-searchInput" placeholder="Name, USN, handle…">
+        </div>
+        <div class="field">
+          <label for="cd-groupFilter">Group</label>
+          <select id="cd-groupFilter"><option value="all">All groups</option></select>
+        </div>
+        <div class="field">
+          <label for="cd-platformFilter">Profiles</label>
+          <select id="cd-platformFilter">
+            <option value="all">All students</option>
+            <option value="both">Both LC + HR</option>
+            <option value="leetcode">Has LeetCode</option>
+            <option value="hackerrank">Has HackerRank</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cd-sortFilter">Sort by</label>
+          <select id="cd-sortFilter">
+            <option value="combined">Combined solved</option>
+            <option value="leetcode">LeetCode solved</option>
+            <option value="hackerrank">HackerRank solved</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+        <span class="count" id="cd-resultCount"></span>
+      </section>
+
+      <div class="tablewrap">
+        <table class="leaderboard">
+          <thead>
+            <tr>
+              <th>#</th><th>Student</th><th>LeetCode</th><th>HackerRank</th><th>Combined</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="cd-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="warnbox" id="cd-warnbox" role="alert"></div>
+
+      <section class="notes">
+        <h3>Data sources &amp; caveats</h3>
+        <ul id="cd-notesList"></ul>
+        <ul>
+          <li>Counts update when you press <b>Fetch counts</b> / <b>Refresh counts</b>; results are cached in this browser for 24 hours.</li>
+          <li>Only <b>public</b> profiles can be read. Private or misspelled handles show as “not found”.</li>
+          <li>Imported rosters live in this browser’s localStorage. Use <b>Export roster</b> and replace <code>coding-dashboard/assets/data.js</code> to publish a roster for everyone.</li>
+        </ul>
+      </section>
+
+      <div class="foot">
+        <span>Coding Practice Leaderboard · embedded tab of the department dashboard</span>
+        <span id="cd-footUpdated"></span>
+      </div>
+    </div>
+  </section>
+
   <!-- RESEARCH -->
   <section class="panel" id="p-research">
     <div class="section-head">
@@ -207,5 +348,9 @@
 
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
+<script src="coding-dashboard/assets/vendor/xlsx.full.min.js"></script>
+<script src="coding-dashboard/assets/data.js"></script>
+<script src="coding-dashboard/assets/app.js"></script>
+<script src="coding-dashboard/assets/import.js"></script>
 </body>
 </html>

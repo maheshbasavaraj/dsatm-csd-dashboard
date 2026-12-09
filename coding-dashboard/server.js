@@ -192,7 +192,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const pathname = url.pathname;
 
-    if (pathname === "/api/health") {
+    if (pathname === "/api/health" || pathname === "/api/coding/health") {
       return sendJson(res, 200, { ok: true, service: "coding-dashboard", time: new Date().toISOString() });
     }
 
