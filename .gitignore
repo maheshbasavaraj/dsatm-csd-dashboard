@@ -7,3 +7,12 @@ server/*.db
 server/*.log
 .env
 server/.env
+
+# real student roster — never publish names/handles to the public repo
+coding-dashboard/assets/data.js
+
+# local scratch: scraped reference pages, slide renders, one-off probes
+site/
+render/
+probe*.py
+render_slides.py

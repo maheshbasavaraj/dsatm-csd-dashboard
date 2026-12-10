@@ -151,7 +151,10 @@
 </div>
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
-<script src="assets/data.js"></script>
+<!-- Public build: the sample roster ships in the repo. A local, real roster in
+     assets/data.js is git-ignored and simply overrides it when present. -->
+<script src="assets/data.sample.js"></script>
+<script src="assets/data.js" onerror="void 0"></script>
 <script src="assets/app.js"></script>
 <script src="assets/import.js"></script>
 </body>
