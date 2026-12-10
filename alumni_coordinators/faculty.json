@@ -1,0 +1,146 @@
+[
+ {
+  "name": "Mr. Rajath G R",
+  "img": "https://dsatm.edu.in/images/EEE/Faculty/Rajath.png",
+  "qual": "B.E, M.Tech",
+  "role": "Assistant Professor",
+  "dept": "Electrical & Electronics",
+  "file": "01_Rajath_G_R.png",
+  "bytes": 66576
+ },
+ {
+  "name": "Mrs. Ayain John",
+  "img": "https://dsatm.edu.in/images/AI-ML/faculty/Ayain%20John.png",
+  "qual": "M.E",
+  "role": "Assistant Professor",
+  "dept": "AI & ML",
+  "file": "02_Ayain_John.png",
+  "bytes": 72756
+ },
+ {
+  "name": "Mrs. Rachana  D",
+  "img": "https://dsatm.edu.in/images/MBA/Faculty/Rachana.png",
+  "qual": "BBM.,MBA.,(Ph.D)",
+  "role": "Assistant Professor",
+  "dept": "MBA",
+  "file": "03_Rachana_D.png",
+  "bytes": 91066
+ },
+ {
+  "name": "Mrs. Usha Sree R",
+  "img": "https://dsatm.edu.in/images/MCA/faculty/ushasree.jpg",
+  "qual": "MCA, M.Tech,(Ph.D)",
+  "role": "Assistant Professor",
+  "dept": "MCA",
+  "file": "04_Usha_Sree_R.jpg",
+  "bytes": 15483
+ },
+ {
+  "name": "Dr. Ramakrishaiah",
+  "img": "https://dsatm.edu.in/images/Mechanical/Faculty/Ramakrishnaiah%20M.png",
+  "qual": "BE, M.E, Ph.D",
+  "role": "Assistant Professor",
+  "dept": "Mechanical",
+  "file": "05_Ramakrishaiah.png",
+  "bytes": 50336
+ },
+ {
+  "name": "Er.  Akshatha N S",
+  "img": "https://dsatm.edu.in/images/Architecture/faculty/Akshatha.png",
+  "qual": "B.E, M.Tech",
+  "role": "Assistant Professor",
+  "dept": "Architecture",
+  "file": "06_Akshatha_N_S.png",
+  "bytes": 59391
+ },
+ {
+  "name": "Dr. Deepthi B P",
+  "img": "https://dsatm.edu.in/images/Civil/Faculty/Deepthi.png",
+  "qual": "M.Tech, Ph.D",
+  "role": "Assistant Professor",
+  "dept": "Civil Engineering",
+  "file": "07_Deepthi_B_P.png",
+  "bytes": 56993
+ },
+ {
+  "name": "Ms.Sindhu K",
+  "img": "https://dsatm.edu.in/images/Electronics/Faculty/Sindhu.png",
+  "qual": "M.Tech",
+  "role": "Assistant Professor",
+  "dept": "Electronics & Communication",
+  "file": "08_Sindhu_K.png",
+  "bytes": 78705
+ },
+ {
+  "name": "Ar. Shabbir H  Lehri",
+  "img": "https://dsatm.edu.in/images/Architecture/faculty/Shabbir%20Lehri.png",
+  "qual": "M.Arch., B.Arch.",
+  "role": "Associate Professor",
+  "dept": "Architecture",
+  "file": "09_Shabbir_H_Lehri.png",
+  "bytes": 45607
+ },
+ {
+  "name": "Dr. Sangeetha G",
+  "img": "https://dsatm.edu.in/images/CSEiot/sangeetha.png",
+  "qual": "BE., ME., PhD",
+  "role": "Assistant Professor",
+  "dept": "CSE (IoT & Cyber Security incl. Blockchain)",
+  "file": "10_Sangeetha_G.png",
+  "bytes": 64507
+ },
+ {
+  "name": "Mrs.Vijay Laxmi Inamdar",
+  "img": "https://dsatm.edu.in/images/CSE/Faculty/Vijayalakshmi_inamdar.png",
+  "qual": "M.E. (Ph. D)",
+  "role": "Assistant Professor",
+  "dept": "Computer Science & Engineering",
+  "file": "11_Vijay_Laxmi_Inamdar.png",
+  "bytes": 75804
+ },
+ {
+  "name": "Ar. Gagana B K",
+  "img": "https://dsatm.edu.in/images/Architecture/faculty/Gagana.png",
+  "qual": "B.Arch & M.Arch",
+  "role": "Assistant Professor",
+  "dept": "Architecture",
+  "file": "12_Gagana_B_K.png",
+  "bytes": 84049
+ },
+ {
+  "name": "Mr. Mahesh Basavaraj",
+  "img": "https://dsatm.edu.in/images/CSDS/Faculty/MAHESH.png",
+  "qual": "M.Tech,",
+  "role": "Assistant Professor",
+  "dept": "CSE (Data Science)",
+  "file": "13_Mahesh_Basavaraj.png",
+  "bytes": 46030
+ },
+ {
+  "name": "Mrs.Sowmya S R",
+  "img": "https://dsatm.edu.in/images/ISE/Faculty/Sowmya%20S%20R.png",
+  "qual": "BE, M-Tech(Ph.D)",
+  "role": "Assistant Professor",
+  "dept": "Information Science",
+  "file": "14_Sowmya_S_R.png",
+  "bytes": 71915
+ },
+ {
+  "name": "Mrs.Shilpa M",
+  "img": "https://dsatm.edu.in/images/CSE/Faculty/shilpa.png",
+  "qual": "M.Tech",
+  "role": "Assistant Professor",
+  "dept": "Computer Science & Engineering",
+  "file": "15_Shilpa_M.png",
+  "bytes": 65078
+ },
+ {
+  "name": "Dr.Sahana Sharma M",
+  "img": "https://dsatm.edu.in/images/CSEAI/faculty/sahana_sharma.png",
+  "qual": "BE, M. Tech, Ph.D",
+  "role": "Assistant Professor",
+  "dept": "CSE (Artificial Intelligence)",
+  "file": "16_Sahana_Sharma_M.png",
+  "bytes": 78686
+ }
+]
